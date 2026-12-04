@@ -1,6 +1,6 @@
 [package]
 name = "claviron-php"
-version = "0.2.5"
+version = "0.2.6"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -14,10 +14,10 @@ categories = ["web-programming::http-server", "asynchronous"]
 
 [features]
 default = []
-embed = ["dep:claviron-php-core", "claviron-php-core/php_embed", "dep:claviron-php-embed", "dep:claviron-runtime"]
-fcgi = ["dep:claviron-php-core", "claviron-php-core/php_fcgi", "dep:claviron-php-fcgi", "dep:claviron-runtime"]
+embed = ["dep:claviron", "dep:claviron-php-core", "claviron-php-core/php_embed", "dep:claviron-php-embed", "dep:claviron-runtime"]
+fcgi = ["dep:claviron", "dep:claviron-php-core", "claviron-php-core/php_fcgi", "dep:claviron-php-fcgi", "dep:claviron-runtime"]
 backend = ["dep:claviron-pipeline", "dep:claviron-http", "dep:serde_yaml", "claviron-php-embed?/backend", "claviron-php-fcgi?/backend"]
-edge = ["backend", "dep:claviron-edge"]
+edge = ["backend", "dep:claviron-edge", "claviron?/edge"]
 metrics = ["claviron-php-embed?/metrics", "claviron-php-fcgi?/metrics"]
 tasks = ["claviron-php-embed?/tasks", "claviron-php-fcgi?/tasks"]
 auth = ["claviron-php-embed?/auth"]
@@ -28,6 +28,7 @@ mysql = ["claviron-php-embed?/mysql"]
 postgres = ["claviron-php-embed?/postgres"]
 
 [dependencies]
+claviron = { version = "0.2.9", default-features = false, features = ["runtime"], optional = true }
 claviron-php-core = { workspace = true, optional = true }
 claviron-php-embed = { version = "0.2.5", path = "crates/embed", optional = true }
 claviron-php-fcgi = { version = "0.2.4", path = "crates/fcgi", optional = true }

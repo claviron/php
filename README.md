@@ -14,29 +14,17 @@ and select the PHP engine your application uses.
 
 Select `embed` or `fcgi` explicitly; the default selects neither engine.
 The engines share contracts and do not depend on each other.
-The PHP family uses Claviron's individual crates directly.
-
 ## Pipeline integration
 
-Enable `edge` to install the `php:` route factory on Edge through
-`claviron_php::register(state)`.
+Select `claviron_php::Php` with `Claviron::with_features` to add the compiled
+engines to an instance. With `edge`, it also installs the `php:` route directive.
 
 Add `backend` to prepare PHP route directives through
 `claviron_pipeline::SiteRegistry`. It selects no Edge, listener or transport.
 
-```rust,ignore
-use claviron_pipeline::SiteRegistry;
-use claviron_runtime::{AppState, registry::Result};
-
-fn register_php(state: &AppState, site: &SiteRegistry) -> Result<()> {
-    claviron_php::register(state)?;
-    claviron_php::backend::register(site)
-}
-```
-
-Engine registration installs lifecycle providers. Backend registration installs
-one cold factory on the supplied site registry. The serving application owns
-that registry, its hosts or single site, and its listeners.
+Hosts with their own site registry can call `claviron_php::backend::register(site)`
+to install the factory. The serving application owns that registry, its hosts
+or single site, and its listeners.
 
 The factory reads `php:` at boot/reload, resolves the selected route's document
 mapping and prepares concrete engine owners. Dispatch does not decode config or
