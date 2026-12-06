@@ -316,10 +316,30 @@ Debian/Ubuntu dependencies:
 EOF
 }
 
+use_almalinux_libzip() {
+  command -v pkg-config >/dev/null 2>&1 || return 0
+  if pkg-config --exists libzip; then
+    return 0
+  fi
+
+  local directory
+  for directory in /usr/local/libzip/{lib,lib64}/pkgconfig /usr/local/{lib,lib64}/pkgconfig; do
+    [[ -r "$directory/libzip.pc" ]] || continue
+    if PKG_CONFIG_PATH="$directory${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" pkg-config --exists libzip; then
+      export PKG_CONFIG_PATH="$directory${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+      log "using libzip from $directory"
+      return 0
+    fi
+  done
+}
+
 print_almalinux_deps() {
+  local packages
+  use_almalinux_libzip
+  select_packages packages "${ALMALINUX_PACKAGES[@]}"
   cat <<EOF
 AlmaLinux/RHEL dependencies:
-  dnf install -y ${ALMALINUX_PACKAGES[*]}
+  dnf install -y ${packages[*]}
 EOF
 }
 
@@ -353,6 +373,7 @@ install_debian_deps() {
 }
 
 install_almalinux_deps() {
+  use_almalinux_libzip
   if [[ "$SKIP_APT" == "1" ]]; then
     log "SKIP_APT=1, skipping package dependency install"
     return 0
