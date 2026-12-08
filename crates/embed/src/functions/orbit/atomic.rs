@@ -29,7 +29,7 @@ use ext_php_rs::ffi::{
     ZEND_RESULT_CODE_FAILURE, ZEND_RESULT_CODE_SUCCESS, zend_object, zval,
 };
 use ext_php_rs::flags::ClassFlags;
-use ext_php_rs::types::{ZendClassObject, ZendHashTable, ZendObject, Zval};
+use ext_php_rs::types::{ZendClassObject, ZendHashTable, Zval};
 use ext_php_rs::zend::SapiGlobals;
 use ext_php_rs::{php_class, php_impl};
 use tokio::runtime::Handle;
@@ -487,10 +487,8 @@ unsafe extern "C" fn create_object(
     unsafe { &raw mut (*raw).std }
 }
 
-unsafe fn orbital_of<'a>(value: *mut zval) -> Option<&'a PhpOrbital> {
-    let object: &ZendObject = unsafe { (*value).object()? };
-    let raw: &zend_object = object;
-    ZendClassObject::<PhpOrbital>::from_zend_obj(raw).map(|wrapped| &**wrapped)
+fn orbital_of(value: &Zval) -> Option<&ZendClassObject<PhpOrbital>> {
+    ZendClassObject::from_zend_obj(value.object()?)
 }
 /// `$n + 1`, `$n += 1`, `$n++`, `$n - 1`, `$n -= 1`, `$n--`: applied to the
 /// shared value, result is the same handle. Anything else is not an
@@ -502,7 +500,9 @@ unsafe extern "C" fn do_operation(
     op1: *mut zval,
     op2: *mut zval,
 ) -> c_int {
-    let Some(orbital) = (unsafe { orbital_of(op1) }) else {
+    let Some(orbital) = orbital_of(unsafe { &*op1 })
+        .and_then(|object| object.try_borrow().ok())
+    else {
         return ZEND_RESULT_CODE_FAILURE;
     };
     let Ok(value) = orbital.value() else {
@@ -514,6 +514,8 @@ unsafe extern "C" fn do_operation(
         ZEND_SUB => value.add(operand, true),
         _ => return ZEND_RESULT_CODE_FAILURE,
     };
+    // Zend may bail out when throwing, so release the payload borrow first.
+    drop(orbital);
     if let Err(exception) = applied {
         exception.throw();
         return ZEND_RESULT_CODE_FAILURE;
@@ -524,22 +526,27 @@ unsafe extern "C" fn do_operation(
     ZEND_RESULT_CODE_SUCCESS
 }
 
-unsafe fn loaded_of(value: *mut zval) -> Option<Option<Loaded>> {
-    let orbital = unsafe { orbital_of(value) }?;
-    Some(orbital.value().ok().map(Value::load))
+fn loaded_of(value: &Zval) -> Option<Option<Loaded>> {
+    let orbital = orbital_of(value)?;
+    Some(
+        orbital
+            .try_borrow()
+            .ok()
+            .and_then(|orbital| orbital.value().ok().map(Value::load)),
+    )
 }
 
 unsafe extern "C" fn compare(
     op1: *mut zval,
     op2: *mut zval,
 ) -> c_int {
-    let ordering = if let Some(mine) = unsafe { loaded_of(op1) } {
-        mine.and_then(|mine| match unsafe { loaded_of(op2) } {
+    let ordering = if let Some(mine) = loaded_of(unsafe { &*op1 }) {
+        mine.and_then(|mine| match loaded_of(unsafe { &*op2 }) {
             Some(theirs) => theirs
                 .and_then(|theirs| mine.as_f64().partial_cmp(&theirs.as_f64())),
             None => mine.compare(unsafe { &*op2 }),
         })
-    } else if let Some(theirs) = unsafe { loaded_of(op2) } {
+    } else if let Some(theirs) = loaded_of(unsafe { &*op2 }) {
         theirs
             .and_then(|theirs| theirs.compare(unsafe { &*op1 }))
             .map(Ordering::reverse)
@@ -562,13 +569,14 @@ unsafe extern "C" fn cast_object(
 ) -> c_int {
     let raw: &zend_object = unsafe { &*object };
     let Some(orbital) = ZendClassObject::<PhpOrbital>::from_zend_obj(raw)
-        .map(|wrapped| &**wrapped)
+        .and_then(|object| object.try_borrow().ok())
     else {
         return ZEND_RESULT_CODE_FAILURE;
     };
     let Ok(value) = orbital.value().map(Value::load) else {
         return ZEND_RESULT_CODE_FAILURE;
     };
+    drop(orbital);
     // PHP hands over an uninitialised stack zval. ext-php-rs setters release
     // whatever the zval held before, so it must hold nothing first.
     unsafe { retval.write(Zval::new()) };

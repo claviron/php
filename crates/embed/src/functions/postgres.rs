@@ -653,7 +653,9 @@ fn connection_from_arg(
             .ok_or_else(|| {
                 "connection must be a Claviron\\Runtime\\PostgresConnection"
                     .to_owned()
-            })?;
+            })?
+            .try_borrow()
+            .map_err(|error| error.to_string())?;
     Ok(PhpPostgresConnection {
         service: Arc::clone(&handle.service),
         name: handle.name.clone(),

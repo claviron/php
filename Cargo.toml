@@ -1,6 +1,6 @@
 [package]
 name = "claviron-php"
-version = "0.2.6"
+version = "0.2.7"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -28,9 +28,9 @@ mysql = ["claviron-php-embed?/mysql"]
 postgres = ["claviron-php-embed?/postgres"]
 
 [dependencies]
-claviron = { version = "0.2.9", default-features = false, features = ["runtime"], optional = true }
+claviron = { version = "0.2.11", default-features = false, features = ["runtime"], optional = true }
 claviron-php-core = { workspace = true, optional = true }
-claviron-php-embed = { version = "0.2.5", path = "crates/embed", optional = true }
+claviron-php-embed = { version = "0.2.6", path = "crates/embed", optional = true }
 claviron-php-fcgi = { version = "0.2.4", path = "crates/fcgi", optional = true }
 claviron-pipeline = { workspace = true, optional = true }
 claviron-edge = { version = "0.2.7", optional = true }
@@ -71,8 +71,7 @@ claviron-runtime = { version = "0.2.7" }
 claviron-tasks = { version = "0.2.6" }
 claviron-types = { version = "0.2.7" }
 congif = "0.0.1"
-# 0.16.5 is the first release that accepts PHP 8.6.
-ext-php-rs = { version = "0.16.5", default-features = false }
+ext-php-rs = { version = "0.17.2", default-features = false }
 fastcgi-client = "0.12"
 fastrand = "2.4"
 futures = "0.3"

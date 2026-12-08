@@ -1,6 +1,6 @@
 [package]
 name = "claviron-php-embed"
-version = "0.2.5"
+version = "0.2.6"
 publish.workspace = true
 edition.workspace= true
 description = "Managed in-process PHP execution, application hosting, and native extensions for Claviron"

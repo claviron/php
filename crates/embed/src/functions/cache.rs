@@ -782,7 +782,9 @@ fn parse_handle(ex: &mut ExecuteData) -> Option<Arc<CacheRepository>> {
 
 fn repository_from_arg(arg: &mut Arg<'_>) -> Option<Arc<CacheRepository>> {
     let object = arg.zval()?.object()?;
-    let handle = ZendClassObject::<PhpCacheHandle>::from_zend_obj(object)?;
+    let handle = ZendClassObject::<PhpCacheHandle>::from_zend_obj(object)?
+        .try_borrow()
+        .ok()?;
     Some(handle.repository.clone())
 }
 

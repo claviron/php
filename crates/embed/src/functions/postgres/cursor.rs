@@ -260,9 +260,11 @@ fn with_cursor<T>(
     let handle = ZendClassObject::<PhpPostgresCursor>::from_zend_obj(object)
         .ok_or_else(|| {
             "cursor must be a Claviron\\Runtime\\PostgresCursor".to_owned()
-        })?;
+        })?
+        .try_borrow()
+        .map_err(|error| error.to_string())?;
 
-    with(handle)
+    with(&handle)
 }
 
 fn declare(

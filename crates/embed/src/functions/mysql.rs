@@ -602,8 +602,10 @@ fn connection_from_arg(
         })?;
     let handle = ZendClassObject::<PhpMySqlConnection>::from_zend_obj(object)
         .ok_or_else(|| {
-        "connection must be a Claviron\\Runtime\\MySqlConnection".to_owned()
-    })?;
+            "connection must be a Claviron\\Runtime\\MySqlConnection".to_owned()
+        })?
+        .try_borrow()
+        .map_err(|error| error.to_string())?;
     Ok(PhpMySqlConnection {
         service: Arc::clone(&handle.service),
         name: handle.name.clone(),
